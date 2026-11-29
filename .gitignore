@@ -50,3 +50,6 @@ config.yaml
 backend/gov-asset-pool
 gov-asset-pool-deploy-linux/
 docs/brand/candidates/
+
+# 编辑器/工具备份文件
+*.bak
