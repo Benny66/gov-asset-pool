@@ -10,7 +10,7 @@
 #     ./scripts/package.sh --linux       交叉编译 Linux amd64
 #     ./scripts/package.sh --windows     交叉编译 Windows amd64
 #
-#   产物：deploy/ 目录 + base-backend-deploy-<platform>.tar.gz / .zip
+#   产物：deploy/ 目录 + gov-asset-pool-deploy-<platform>.tar.gz / .zip
 #   目标机器无需 Go / Node.js / 任何运行时环境。
 # ============================================
 
@@ -32,19 +32,19 @@ done
 # ---------- 确定目标平台与产物名 ----------
 if [ "$TARGET_OS" = "linux" ]; then
     GOOS="linux"; GOARCH="amd64"
-    BINARY_NAME="base-backend"; ARCHIVE_EXT="tar.gz"
+    BINARY_NAME="gov-asset-pool"; ARCHIVE_EXT="tar.gz"
 elif [ "$TARGET_OS" = "windows" ]; then
     GOOS="windows"; GOARCH="amd64"
-    BINARY_NAME="base-backend.exe"; ARCHIVE_EXT="zip"
+    BINARY_NAME="gov-asset-pool.exe"; ARCHIVE_EXT="zip"
 else
     GOOS="$(go env GOOS 2>/dev/null || uname -s | tr '[:upper:]' '[:lower:]')"
     GOARCH="$(go env GOARCH 2>/dev/null || uname -m)"
-    BINARY_NAME="base-backend"; ARCHIVE_EXT="tar.gz"
+    BINARY_NAME="gov-asset-pool"; ARCHIVE_EXT="tar.gz"
     if [ "$GOOS" = "windows" ]; then
-        BINARY_NAME="base-backend.exe"; ARCHIVE_EXT="zip"
+        BINARY_NAME="gov-asset-pool.exe"; ARCHIVE_EXT="zip"
     fi
 fi
-ARCHIVE_NAME="base-backend-deploy-${TARGET_OS:-local}"
+ARCHIVE_NAME="gov-asset-pool-deploy-${TARGET_OS:-local}"
 
 # ---------- 环境检测 ----------
 echo "[检测] 检查构建环境..."
@@ -118,7 +118,7 @@ if [ "$GOOS" = "windows" ]; then
 @echo off
 chcp 65001 > nul
 cd /d "%~dp0"
-base-backend.exe
+gov-asset-pool.exe
 pause
 BAT_EOF
 else
@@ -126,7 +126,7 @@ else
 #!/usr/bin/env bash
 APP_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$APP_DIR"
-./base-backend
+./gov-asset-pool
 SH_EOF
     chmod +x "$DEPLOY_DIR/start.sh"
 fi

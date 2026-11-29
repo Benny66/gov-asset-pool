@@ -1,9 +1,9 @@
 package middleware
 
 import (
-	"base-backend/database"
-	"base-backend/models"
-	"base-backend/utils"
+	"gov-asset-pool/database"
+	"gov-asset-pool/models"
+	"gov-asset-pool/utils"
 
 	"github.com/gin-gonic/gin"
 )

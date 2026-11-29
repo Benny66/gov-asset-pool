@@ -1,7 +1,7 @@
 package utils
 
 import (
-	"base-backend/config"
+	"gov-asset-pool/config"
 	"errors"
 	"time"
 
@@ -26,7 +26,7 @@ func GenerateToken(userID uint, username string, isAdmin bool) (string, error) {
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Duration(expireSeconds) * time.Second)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
-			Issuer:    "base-backend",
+			Issuer:    "gov-asset-pool",
 		},
 	}
 

@@ -24,6 +24,11 @@
         <el-table-column prop="real_name" label="姓名" width="100" />
         <el-table-column prop="email" label="邮箱" />
         <el-table-column prop="phone" label="手机号" width="130" />
+        <el-table-column label="单位" width="160">
+          <template #default="{ row }">
+            {{ row.org?.name || '—' }}
+          </template>
+        </el-table-column>
         <el-table-column label="角色" width="160">
           <template #default="{ row }">
             <el-tag v-for="r in row.roles" :key="r.id" size="small" style="margin-right: 4px">
@@ -80,6 +85,26 @@
         <el-form-item label="手机号">
           <el-input v-model="form.phone" />
         </el-form-item>
+        <el-form-item label="单位" required class="org-form-item">
+          <el-select
+            v-model="form.org_id"
+            filterable
+            placeholder="请选择单位"
+            style="width: 100%"
+            :disabled="!appStore.isAdmin"
+          >
+            <el-option
+              v-for="o in orgOptions"
+              :key="o.id"
+              :label="o.name"
+              :value="o.id"
+              :disabled="!!o.disabled"
+            />
+          </el-select>
+          <div v-if="!appStore.isAdmin && !appStore.userInfo?.org_id" class="org-tip">
+            未归属单位，请联系管理员
+          </div>
+        </el-form-item>
         <el-form-item label="角色">
           <el-select v-model="form.role_ids" multiple placeholder="请选择角色" style="width: 100%">
             <el-option v-for="r in allRoles" :key="r.id" :label="r.name" :value="r.id" />
@@ -102,13 +127,25 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   getUserList, createUser, updateUser, deleteUser, resetPassword, toggleUserStatus,
-  getAllRoles,
+  getAllRoles, getAllOrgs, getUserInfo,
 } from '@/api'
+import { useAppStore } from '@/stores/app'
+
+const appStore = useAppStore()
 
 const list = ref([])
 const total = ref(0)
 const loading = ref(false)
 const allRoles = ref([])
+// 单位候选：超管取 /orgs/all 的启用单位；非超管只放本单位一项
+const orgOptions = ref([])
+// 非超管本单位名称（登录态 userInfo 不含单位名，需走 /auth/info 补）
+const myOrgName = ref('')
+// 编辑对象归属的单位已停用：回填项不可选，提交时须改选
+const orgIsDisabledOriginal = ref(false)
+// 被编辑用户行上的原始 org_id：非超管编辑时用它回传，保证「保持原单位不变」，
+// 且取自列表行而非 form，DevTools 改 form.org_id 也改不动别人的归属
+const editingOrgId = ref(null)
 
 const query = reactive({ page: 1, page_size: 10, keyword: '' })
 
@@ -117,8 +154,34 @@ const isEdit = ref(false)
 const submitting = ref(false)
 const form = reactive({
   id: null, username: '', password: '', real_name: '', email: '', phone: '',
-  status: 1, role_ids: [],
+  status: 1, role_ids: [], org_id: null,
 })
+
+// loadOrgOptions 按身份加载单位候选。
+// 超管走 GET /orgs/all（需 orgs:view），只留 status=1；
+// 非超管不能调该接口（内置 asset_admin 无 orgs:view 会 403），改用登录态 org_id，
+// 单位名称通过 /auth/info（仅需登录）取 user.org.name，取不到退化为「本单位」。
+async function loadOrgOptions() {
+  if (appStore.isAdmin) {
+    try {
+      const res = await getAllOrgs()
+      orgOptions.value = (res.data?.list || []).filter((o) => o.status === 1)
+    } catch (e) {
+      orgOptions.value = []
+    }
+    return
+  }
+  const myOrgId = appStore.userInfo?.org_id
+  if (myOrgId) {
+    try {
+      const res = await getUserInfo({ skipGlobalError: true })
+      myOrgName.value = res.data?.user?.org?.name || ''
+    } catch (e) {
+      myOrgName.value = ''
+    }
+  }
+  orgOptions.value = myOrgId ? [{ id: myOrgId, name: myOrgName.value || '本单位' }] : []
+}
 
 async function fetchList() {
   loading.value = true
@@ -154,17 +217,50 @@ function handleSizeChange(s) {
 
 function openCreate() {
   isEdit.value = false
-  Object.assign(form, { id: null, username: '', password: '', real_name: '', email: '', phone: '', status: 1, role_ids: [] })
+  orgIsDisabledOriginal.value = false
+  editingOrgId.value = null
+  Object.assign(form, {
+    id: null, username: '', password: '', real_name: '', email: '', phone: '', status: 1, role_ids: [],
+    // 超管留空待选；非超管锁死本单位
+    org_id: appStore.isAdmin ? null : (appStore.userInfo?.org_id || null),
+  })
   dialogVisible.value = true
 }
 
 function openEdit(row) {
   isEdit.value = true
+  orgIsDisabledOriginal.value = false
+  // 先记下被编辑用户的原单位，非超管提交时原值回传
+  editingOrgId.value = row.org_id || null
   Object.assign(form, {
     id: row.id, username: row.username, password: '', real_name: row.real_name,
     email: row.email, phone: row.phone, status: row.status,
     role_ids: (row.roles || []).map((r) => r.id),
+    org_id: row.org_id,
   })
+  // 清掉上一次编辑追加的占位项，避免候选越积越多
+  orgOptions.value = orgOptions.value.filter((o) => !o.disabled)
+  const orgKnown = !!row.org_id && orgOptions.value.some((o) => o.id === row.org_id)
+  if (appStore.isAdmin) {
+    // 目标用户归属单位不在启用候选里（已停用）：补一个不可选项，让下拉能显示原单位名，
+    // 并置标记强制改选启用单位后才能保存
+    if (row.org_id && !orgKnown) {
+      orgOptions.value.push({
+        id: row.org_id,
+        name: `${row.org?.name || '原单位'}（已停用）`,
+        disabled: true,
+      })
+      orgIsDisabledOriginal.value = true
+    }
+  } else if (row.org_id && !orgKnown) {
+    // 非超管编辑他单位的用户：本单位候选里没有该项，补一个只读占位，
+    // 显示被编辑用户自己的单位名（不是编辑者单位）；不置停用标记，否则非超管改不动又存不了
+    orgOptions.value.push({
+      id: row.org_id,
+      name: row.org?.name || '原单位',
+      disabled: true,
+    })
+  }
   dialogVisible.value = true
 }
 
@@ -173,11 +269,29 @@ async function handleSubmit() {
     ElMessage.warning('请输入用户名')
     return
   }
+  // 单位校验必须在发起请求之前 return，避免先打到后端再弹「请选择有效单位」
+  if (!appStore.isAdmin && !appStore.userInfo?.org_id) {
+    ElMessage.warning('当前账号未归属单位，请联系管理员')
+    return
+  }
+  if (!form.org_id) {
+    ElMessage.warning('请选择单位')
+    return
+  }
+  if (orgIsDisabledOriginal.value && orgOptions.value.some((o) => o.id === form.org_id && o.disabled)) {
+    ElMessage.warning('原单位已停用，请重新选择单位')
+    return
+  }
   submitting.value = true
   try {
     const payload = {
       username: form.username, password: form.password, real_name: form.real_name,
       email: form.email, phone: form.phone, status: form.status, role_ids: form.role_ids,
+      // 非超管：新增用登录态单位（防越权建号到别的单位）；编辑用被编辑行原单位（保持不挪用）；
+      // 两者都取服务端下发值而非 form，DevTools 改不出来
+      org_id: appStore.isAdmin
+        ? form.org_id
+        : (isEdit.value ? editingOrgId.value : appStore.userInfo?.org_id),
     }
     if (isEdit.value) {
       await updateUser(form.id, payload)
@@ -228,8 +342,17 @@ function handleDelete(row) {
 
 onMounted(async () => {
   fetchList()
-  const res = await getAllRoles()
-  allRoles.value = res.data || []
+  // 单位候选优先加载：它与角色列表互不依赖，不能被后面任何一步的失败拖住
+  await loadOrgOptions()
+  // 角色候选需要 roles:view，非超管可能没有（误调会 403 并弹全局错误 toast），有权限才拉
+  if (appStore.hasPermission('roles:view')) {
+    try {
+      const res = await getAllRoles()
+      allRoles.value = res.data || []
+    } catch (e) {
+      allRoles.value = []
+    }
+  }
 })
 </script>
 
@@ -243,5 +366,15 @@ onMounted(async () => {
 .pagination {
   margin-top: 16px;
   justify-content: flex-end;
+}
+/* 单位项内除下拉外可能还有一行提示文案，允许换行显示 */
+.org-form-item :deep(.el-form-item__content) {
+  flex-wrap: wrap;
+}
+.org-tip {
+  width: 100%;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--el-color-warning);
 }
 </style>

@@ -1,8 +1,8 @@
 package controllers
 
 import (
-	"base-backend/services"
-	"base-backend/utils"
+	"gov-asset-pool/services"
+	"gov-asset-pool/utils"
 
 	"github.com/gin-gonic/gin"
 )

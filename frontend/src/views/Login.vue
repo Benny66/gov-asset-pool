@@ -97,7 +97,7 @@ const appStore = useAppStore()
 // 生产构建时把 import.meta.env.DEV 替换为 false 后常量折叠掉整段，避免明文进入
 // dist 产物被安全扫描命中（仅靠 v-if 挡渲染是不够的，字符串仍会留在 bundle 里）。
 const devTip = import.meta.env.DEV ? '默认账号：admin / admin123' : ''
-const systemName = computed(() => appStore.systemName || 'Base Admin')
+const systemName = computed(() => appStore.systemName || '公物仓')
 const subtitle = computed(() => appStore.subtitle)
 
 const formRef = ref(null)
@@ -241,10 +241,11 @@ onMounted(() => {
 }
 
 .brand-logo {
-  height: 56px;
+  height: 64px;
   width: auto;
   max-width: 220px;
   object-fit: contain;
+  border-radius: 12px;
   margin-bottom: 20px;
 }
 .brand-logo-text {
@@ -336,7 +337,7 @@ onMounted(() => {
     padding: 24px;
   }
   .brand-logo {
-    height: 44px;
+    height: 48px;
     margin-bottom: 12px;
   }
   .brand-logo-text {

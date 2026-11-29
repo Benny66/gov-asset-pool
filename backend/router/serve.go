@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"base-backend/utils"
+	"gov-asset-pool/utils"
 
 	"github.com/gin-gonic/gin"
 )

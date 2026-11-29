@@ -139,7 +139,7 @@ export const useAppStore = defineStore('app', {
         const res = await getSystemInfo()
         if (res.code === 200 && res.data) {
           const { name, subtitle, logo, favicon, footer, login_bg, login_bg_mobile } = res.data
-          this.setSystemName(name || 'Base Admin')
+          this.setSystemName(name || '公物仓')
           this.setSubtitle(subtitle || '')
           this.setLogo(logo || '')
           this.setFooter(footer || '')
@@ -162,12 +162,26 @@ export const useAppStore = defineStore('app', {
         // 静默失败，使用默认值
       }
     },
+    // 退出登录清理所有表单草稿（共用电脑防泄露）；asset_entry_memory:* 录入记忆保留
+    clearDrafts() {
+      try {
+        const keys = []
+        for (let i = 0; i < localStorage.length; i += 1) {
+          const key = localStorage.key(i)
+          if (key && key.startsWith('asset_draft_')) keys.push(key)
+        }
+        keys.forEach((key) => localStorage.removeItem(key))
+      } catch (e) {
+        // 存储不可用：忽略
+      }
+    },
     logout() {
       this.userInfo = null
       this.permissions = []
       localStorage.removeItem('token')
       localStorage.removeItem('userInfo')
       localStorage.removeItem('permissions')
+      this.clearDrafts()
     },
   },
 })

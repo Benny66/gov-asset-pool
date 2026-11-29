@@ -1,0 +1,6 @@
+# Playwright 运行产物（失败 trace / 截图 / HTML 报告）
+test-results/
+playwright-report/
+
+# 若改用文件传递临时库路径，避免入库（当前实现走 /tmp + env，此项仅作兜底）
+e2e/.tmp-db-path

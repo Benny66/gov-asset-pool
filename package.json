@@ -1,5 +1,5 @@
 {
-  "name": "base-scaffold",
+  "name": "gov-asset-pool",
   "private": true,
   "version": "1.0.0",
   "description": "Base 脚手架根目录 —— 承载跨端共享的 ESLint 工具链（单一真相，避免 frontend/mobile 各自安装造成版本漂移）",

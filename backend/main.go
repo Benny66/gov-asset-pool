@@ -1,10 +1,11 @@
 package main
 
 import (
-	"base-backend/config"
-	"base-backend/database"
-	"base-backend/middleware"
-	"base-backend/router"
+	"gov-asset-pool/config"
+	"gov-asset-pool/database"
+	"gov-asset-pool/internal/demoseed"
+	"gov-asset-pool/middleware"
+	"gov-asset-pool/router"
 	"log"
 
 	"github.com/gin-gonic/gin"
@@ -16,6 +17,12 @@ func main() {
 
 	// 初始化数据库
 	database.Init()
+
+	// 写入示例数据（开关 GOV_ASSET_POOL_DEMO_SEED，仅空库整批写入；必须在 database.Init 之后）
+	demoseed.Seed()
+
+	// 示例数据在 Init 之后写入，需再迁移一次；函数幂等，重复调用零成本（见 design D3）
+	database.BackfillAssetPlaceRefs()
 
 	// 创建Gin引擎
 	r := gin.New()

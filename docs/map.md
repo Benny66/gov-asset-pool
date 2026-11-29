@@ -67,6 +67,9 @@ AI 定位代码时**先读本文件**，不要用 `find` 盲扫。这是「上�
 make test    # 后端全部测试（含 guard 护栏）
 make lint    # go vet + 四端 ESLint（含 menu-grouping 菜单结构规则）
 make smoke   # 冒烟：启动→登录→命中受保护路由→断言
+make e2e     # Playwright 五条关键路径冒烟（自动拉起前后端，独立端口 + 临时库）
 make gen name=<模块名>                       # 生成新模块骨架（自建分组）
 make gen name=<模块名> group=<分组 path>     # 生成新模块骨架（注入已有分组）
 ```
+
+> 首次执行 `make e2e` 前需先安装浏览器二进制（不入库）：`cd frontend && npx playwright install chromium`。

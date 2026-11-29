@@ -1,8 +1,8 @@
 package middleware
 
 import (
-	"base-backend/database"
-	"base-backend/models"
+	"gov-asset-pool/database"
+	"gov-asset-pool/models"
 	"bytes"
 	"io"
 	"time"

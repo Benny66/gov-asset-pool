@@ -1,14 +1,14 @@
 package services
 
 import (
-	"base-backend/config"
-	"base-backend/database"
-	"base-backend/models"
-	"base-backend/utils"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"gov-asset-pool/config"
+	"gov-asset-pool/database"
+	"gov-asset-pool/models"
+	"gov-asset-pool/utils"
 	"strings"
 	"time"
 )
@@ -80,6 +80,7 @@ func MpLogin(code string) (*LoginResult, error) {
 			Phone:    user.Phone,
 			Avatar:   user.Avatar,
 			IsAdmin:  user.IsAdmin,
+			OrgID:    user.OrgID,
 			Roles:    roles,
 		},
 		PermissionCodes: permissionCodes,
@@ -120,7 +121,7 @@ func findOrCreateMpUser(openid string) (models.User, bool, error) {
 		RealName: "微信用户",
 		Status:   1,
 		IsAdmin:  false,
-		OpenID:   openid,
+		OpenID:   &openid,
 	}
 	if err := database.DB.Create(&user).Error; err != nil {
 		// 并发场景：另一请求已创建同 openid 用户——回查一次

@@ -23,3 +23,131 @@ a {
   text-decoration: none;
   color: inherit;
 }
+
+/*
+ * 高对比浅色主题：仅覆盖文字/边框/背景类 CSS 变量（不覆盖品牌色，不做暗色）。
+ * 由 components/UxSettings.vue 在 document.body 上切换 .contrast-high 并持久化 ux_contrast。
+ */
+body.contrast-high {
+  --el-text-color-primary: #1a1a1a;
+  --el-text-color-regular: #2a2a2a;
+  --el-text-color-secondary: #404040;
+  --el-text-color-placeholder: #6b6b6b;
+  --el-text-color-disabled: #7a7a7a;
+  --el-border-color: #6b6b6b;
+  --el-border-color-light: #7a7a7a;
+  --el-border-color-lighter: #909399;
+  --el-border-color-extra-light: #a8a8a8;
+  --el-border-color-dark: #4a4a4a;
+  --el-border-color-darker: #333333;
+  --el-bg-color: #ffffff;
+  --el-bg-color-page: #f3f4f6;
+  --el-fill-color-light: #eceff3;
+  --el-fill-color-lighter: #f2f4f7;
+  color: #1a1a1a;
+  background-color: #f3f4f6;
+}
+
+body.contrast-high .el-table {
+  --el-table-border-color: #606266;
+  --el-table-text-color: #1f1f1f;
+  --el-table-header-text-color: #1a1a1a;
+}
+
+body.contrast-high .el-table th.el-table__cell,
+body.contrast-high .el-table td.el-table__cell {
+  border-color: #606266;
+}
+
+body.contrast-high .el-button {
+  border-width: 1.5px;
+}
+
+body.contrast-high .el-tag {
+  border-width: 1.5px;
+}
+
+/*
+ * 三期品牌视觉：Layout.vue 有护栏禁止修改，侧边栏定制只能通过全局样式覆盖。
+ * - .aside 是 Layout 的 scoped 样式（.aside[data-v-x]），用 .layout-container .aside.aside
+ *   把特异性抬到 (0,3,0) 才能覆盖，无需 !important。
+ * - el-menu 的 background-color="#001529" 是行内样式，必须用 !important 才能压过。
+ * - 色值全部取自品牌色变量（由 logo 主色派生并注入 :root），不硬编码品牌 hex。
+ */
+.layout-container .aside.aside {
+  background-color: var(--brand-to, #0d3b8c);
+  /* 菜单全展开后会超出视口高度。Layout.vue 的 .aside 是 overflow:hidden，
+     超高部分直接被裁掉且无法滚动，导致最末的「系统管理」永远看不到。
+     改为纵向 flex：logo 固定、菜单区内部滚动。 */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* logo 固定不被压缩：菜单很长时 flex 会按比例收缩子项，牌子会被压扁 */
+.layout-container .aside.aside .logo {
+  flex: 0 0 auto;
+}
+
+/* 菜单区成为唯一的滚动容器。min-height:0 是 flex 子项能收缩出滚动条的前提，
+   否则 el-menu 会按内容高度撑开、把 aside 顶破而不是自己滚动。 */
+.layout-container .menu {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  /* 细滚动条：暗色侧边栏上亮色默认滚动条过于突兀 */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+}
+
+.layout-container .menu::-webkit-scrollbar {
+  width: 6px;
+}
+
+.layout-container .menu::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.layout-container .menu::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.22);
+  border-radius: 3px;
+}
+
+.layout-container .menu::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 255, 255, 0.38);
+}
+
+.layout-container .menu {
+  --el-menu-bg-color: transparent;
+  --el-menu-text-color: #c3cbd6;
+  --el-menu-hover-bg-color: rgba(255, 255, 255, 0.08);
+  --el-menu-active-color: #ffffff;
+  background-color: transparent !important;
+}
+
+.layout-container .menu .el-menu-item,
+.layout-container .menu .el-sub-menu__title {
+  position: relative;
+}
+
+.layout-container .menu .el-menu-item:hover,
+.layout-container .menu .el-sub-menu__title:hover {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.layout-container .menu .el-menu-item.is-active {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+  color: #ffffff !important;
+}
+
+.layout-container .menu .el-menu-item.is-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--brand-from, #1f6feb);
+}
+

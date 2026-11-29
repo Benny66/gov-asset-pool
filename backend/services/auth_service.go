@@ -1,10 +1,10 @@
 package services
 
 import (
-	"base-backend/database"
-	"base-backend/models"
-	"base-backend/utils"
 	"errors"
+	"gov-asset-pool/database"
+	"gov-asset-pool/models"
+	"gov-asset-pool/utils"
 	"time"
 )
 
@@ -17,14 +17,17 @@ type LoginResult struct {
 
 // ginUser 登录返回的用户信息（脱敏）
 type ginUser struct {
-	ID       uint         `json:"id"`
-	Username string       `json:"username"`
-	RealName string       `json:"real_name"`
-	Email    string       `json:"email"`
-	Phone    string       `json:"phone"`
-	Avatar   string       `json:"avatar"`
-	IsAdmin  bool         `json:"is_admin"`
-	Roles    []models.Role `json:"roles"`
+	ID       uint   `json:"id"`
+	Username string `json:"username"`
+	RealName string `json:"real_name"`
+	Email    string `json:"email"`
+	Phone    string `json:"phone"`
+	Avatar   string `json:"avatar"`
+	IsAdmin  bool   `json:"is_admin"`
+	// OrgID 所属单位：登录态即下发，前端工作台/调剂单用它判断「调出确认」「签收」按钮是否可见
+	// （此前只在 GET /auth/info 返回，登录响应缺该字段导致非管理员的这两个按钮永不渲染）
+	OrgID uint          `json:"org_id"`
+	Roles []models.Role `json:"roles"`
 }
 
 // Login 用户登录，返回 token 与用户信息；失败时返回错误
@@ -71,6 +74,7 @@ func Login(username, password string) (*LoginResult, error) {
 			Phone:    user.Phone,
 			Avatar:   user.Avatar,
 			IsAdmin:  user.IsAdmin,
+			OrgID:    user.OrgID,
 			Roles:    roles,
 		},
 		PermissionCodes: permissionCodes,

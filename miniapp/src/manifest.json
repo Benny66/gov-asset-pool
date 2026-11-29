@@ -1,5 +1,5 @@
 {
-  "name": "base-backend-miniapp",
+  "name": "gov-asset-pool",
   "appid": "",
   "description": "基座微信小程序端（uniapp + vue3 + pinia）",
   "versionName": "1.0.0",

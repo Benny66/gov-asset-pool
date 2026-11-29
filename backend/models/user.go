@@ -3,19 +3,22 @@ package models
 // User 用户模型
 type User struct {
 	BaseModel
-	Username    string `gorm:"uniqueIndex;size:50;not null" json:"username"`
-	Password    string `gorm:"size:255;not null" json:"-"`
-	RealName    string `gorm:"size:50" json:"real_name"`
-	Email       string `gorm:"size:100" json:"email"`
-	Phone       string `gorm:"size:20" json:"phone"`
-	Avatar      string `gorm:"size:255" json:"avatar"`
-	Status      int    `gorm:"default:1" json:"status"` // 1:启用 0:禁用
-	IsAdmin     bool   `gorm:"default:false" json:"is_admin"`
-	OpenID      string `gorm:"uniqueIndex;size:64" json:"-"` // 微信小程序 openid（可空，仅 mp-login 创建的用户有值；不外泄到 API 响应）
-	Roles       []Role `gorm:"many2many:user_roles;" json:"roles,omitempty"`
-	LastLoginAt string `gorm:"size:30" json:"last_login_at"`
-	LastLoginIP string `gorm:"size:50" json:"last_login_ip"`
-	Remark      string `gorm:"size:500" json:"remark"`
+	Username string `gorm:"uniqueIndex;size:50;not null" json:"username"`
+	Password string `gorm:"size:255;not null" json:"-"`
+	RealName string `gorm:"size:50" json:"real_name"`
+	Email    string `gorm:"size:100" json:"email"`
+	Phone    string `gorm:"size:20" json:"phone"`
+	Avatar   string `gorm:"size:255" json:"avatar"`
+	Status   int    `gorm:"default:1" json:"status"` // 1:启用 0:禁用
+	IsAdmin  bool   `gorm:"default:false" json:"is_admin"`
+	OrgID    uint   `gorm:"index" json:"org_id"`
+	Org      *Org   `gorm:"foreignKey:OrgID" json:"org,omitempty"`
+	// 指针语义：NULL 表示非小程序用户，SQLite 唯一索引允许多个 NULL（空串会导致第二个本地账号撞唯一约束）
+	OpenID      *string `gorm:"uniqueIndex;size:64" json:"-"` // 微信小程序 openid（可空，仅 mp-login 创建的用户有值；不外泄到 API 响应）
+	Roles       []Role  `gorm:"many2many:user_roles;" json:"roles,omitempty"`
+	LastLoginAt string  `gorm:"size:30" json:"last_login_at"`
+	LastLoginIP string  `gorm:"size:50" json:"last_login_ip"`
+	Remark      string  `gorm:"size:500" json:"remark"`
 }
 
 // Role 角色模型

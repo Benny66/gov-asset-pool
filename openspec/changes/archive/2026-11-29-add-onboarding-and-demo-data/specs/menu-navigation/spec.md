@@ -1,0 +1,31 @@
+## MODIFIED Requirements
+
+### Requirement: 菜单分组顺序
+
+`frontend/src/router/index.js` 根路由 `children` 的分组次序 MUST 为：统计报表 → 资产管理 → 公物仓 → 调剂管理 → 消息中心 → **新手入门** → 系统管理。系统管理 MUST 位于末位。
+
+组内叶子次序 MUST 为：统计报表（资产看板）；资产管理（资产档案、资产盘点）；公物仓（共享池、上架管理）；调剂管理（待办工作台、调剂单）；消息中心（站内消息）；**新手入门（新手引导）**；系统管理（用户管理、角色管理、单位管理、权限管理、字典管理、编码规则、操作日志）。
+
+- 本次变更是**纯新增**：新增第 7 个分组「新手入门」及其唯一叶子「新手引导」（`/guide`，`meta.permission` 复用 `notices:view`），既有 6 组的分组次序、组内叶子次序与权限码 MUST 保持不变。
+- 侧边栏 MUST 仍由 `Layout.vue` 依据该数组次序派生，MUST NOT 通过 CSS `order` 或前端二次排序伪造顺序。
+- 两级分组结构约束不变：每个分组 MUST 有非空 `meta.title` 与 `meta.icon`、`children` 非空、且满足「存在 `path: ''` 的叶子」或「分组自身声明 `redirect`」之一；每个叶子 MUST 声明 `meta.title`、`meta.icon`、`meta.permission`。新手入门组 MUST 以 `path: ''` 的叶子满足可达性。
+
+#### Scenario: 侧边栏出现第七组且系统管理仍末位
+
+- **WHEN** 以 `admin` 登录并查看侧边栏
+- **THEN** 依次显示「统计报表、资产管理、公物仓、调剂管理、消息中心、新手入门、系统管理」
+- **AND** 「新手入门」展开后仅有「新手引导」一项，「系统管理」仍为最后一项
+
+### Requirement: 登录后默认落地为菜单首个可见页
+
+根路由 `/` 的落地目标 MUST 仍由 `resolveLanding()` 按**菜单声明顺序**动态解析：按根路由 `children` 数组次序深度遍历叶子，返回第一个 `meta.permission` 为空或当前用户具备该权限码的叶子完整路径；全部不通过返回前端路由 `/403`（前端路由页，非 HTTP 状态码）。
+
+- 新手入门分组位于消息中心之后，MUST NOT 改变任何既有角色的落地结果：`admin` / `asset_admin` / `transfer_auditor` 仍落 `/report`，`applicant` 仍落 `/asset/list`，`user` 角色仍落 `/report`。
+- MUST NOT 为 `/report` 增加特判或降级链，MUST NOT 读取 `is_admin` / 角色名 / 用户名决定落地。
+- `beforeEach` 的职责不变（未登录转 `/login`、无权限转 `/403`），MUST NOT 为引导新增守卫分支。
+
+#### Scenario: 落地结果不变
+
+- **WHEN** 分别以 `admin`、`applicant_demo` 登录
+- **THEN** `admin` 落地 URL 为 `/report`
+- **AND** `applicant_demo` 落地 URL 为 `/asset/list`（其无 `reports:view`，首个有权限叶子仍是资产档案）

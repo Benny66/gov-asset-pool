@@ -1,9 +1,9 @@
 package controllers
 
 import (
-	"base-backend/models"
-	"base-backend/services"
-	"base-backend/utils"
+	"gov-asset-pool/models"
+	"gov-asset-pool/services"
+	"gov-asset-pool/utils"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
@@ -14,7 +14,17 @@ func GetUserList(c *gin.Context) {
 	page, pageSize := utils.GetPageParams(c.Query("page"), c.Query("page_size"))
 	keyword := c.Query("keyword")
 
-	users, total, err := services.GetUserList(page, pageSize, keyword)
+	var orgID uint
+	if raw := c.Query("org_id"); raw != "" {
+		v, err := strconv.Atoi(raw)
+		if err != nil || v < 0 {
+			utils.Fail(c, 400, "无效的 org_id")
+			return
+		}
+		orgID = uint(v)
+	}
+
+	users, total, err := services.GetUserList(page, pageSize, keyword, orgID)
 	if err != nil {
 		utils.Fail(c, 500, err.Error())
 		return
@@ -47,6 +57,7 @@ func CreateUser(c *gin.Context) {
 		Email    string `json:"email"`
 		Phone    string `json:"phone"`
 		Status   int    `json:"status"`
+		OrgID    uint   `json:"org_id"`
 		Remark   string `json:"remark"`
 		RoleIDs  []uint `json:"role_ids"`
 	}
@@ -66,6 +77,7 @@ func CreateUser(c *gin.Context) {
 		Email:    req.Email,
 		Phone:    req.Phone,
 		Status:   status,
+		OrgID:    req.OrgID,
 		Remark:   req.Remark,
 	}
 
@@ -89,6 +101,7 @@ func UpdateUser(c *gin.Context) {
 		Email    string `json:"email"`
 		Phone    string `json:"phone"`
 		Status   *int   `json:"status"`
+		OrgID    *uint  `json:"org_id"`
 		Remark   string `json:"remark"`
 		RoleIDs  []uint `json:"role_ids"`
 	}
@@ -105,6 +118,9 @@ func UpdateUser(c *gin.Context) {
 	}
 	if req.Status != nil {
 		updates["status"] = *req.Status
+	}
+	if req.OrgID != nil {
+		updates["org_id"] = *req.OrgID
 	}
 
 	if err := services.UpdateUser(uint(id), updates, req.RoleIDs); err != nil {

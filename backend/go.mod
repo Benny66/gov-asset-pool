@@ -1,4 +1,4 @@
-module base-backend
+module gov-asset-pool
 
 go 1.25.0
 

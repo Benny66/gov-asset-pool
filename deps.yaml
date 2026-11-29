@@ -45,6 +45,8 @@ frontend:
     reason: HTTP 请求
   - package: dayjs
     reason: 日期处理
+  - package: qrcode
+    reason: 前端本地生成一物一码二维码，内网离线可用
 
 mobile:
   - package: vue

@@ -29,9 +29,9 @@ echo "==> 构建后端..."
 (cd "$BACKEND_DIR" && go build -o "$BIN_FILE" .)
 
 echo "==> 启动服务（端口 ${PORT}，临时 db ${DB_FILE}）..."
-BASE_BACKEND_SERVER_PORT="$PORT" \
-BASE_BACKEND_DB_DSN="$DB_FILE" \
-BASE_BACKEND_GIN_MODE=release \
+GOV_ASSET_POOL_SERVER_PORT="$PORT" \
+GOV_ASSET_POOL_DB_DSN="$DB_FILE" \
+GOV_ASSET_POOL_GIN_MODE=release \
 "$BIN_FILE" >"$SERVER_LOG" 2>&1 &
 SERVER_PID=$!
 
@@ -88,4 +88,36 @@ if ! printf '%s' "$MP_RESP" | grep -q "未配置"; then
   exit 1
 fi
 
-echo "✅ 冒烟通过：后端可启动、可登录、可鉴权、可响应、mp-login 接口可达"
+echo "==> 公开详情路由免鉴权（无效 token，期望 HTTP 200 + code=404）..."
+BODY_FILE="$TMP_DIR/resp_body.json"
+PUB_HTTP="$(curl -s -o "$BODY_FILE" -w '%{http_code}' "$BASE_URL/api/public/assets/invalid-token")"
+PUB_RESP="$(cat "$BODY_FILE")"
+PUB_CODE="$(printf '%s' "$PUB_RESP" | sed -n 's/^{"code":\([0-9]*\).*/\1/p')"
+if [[ "$PUB_HTTP" != "200" ]]; then
+  echo "❌ 公开详情路由 HTTP=${PUB_HTTP}，期望 200（本项目 404 走 HTTP 200，401 说明被 JWTAuth 拦了）" >&2
+  echo "$PUB_RESP" >&2
+  exit 1
+fi
+if [[ "$PUB_CODE" != "404" ]]; then
+  echo "❌ 公开详情路由 code=${PUB_CODE}，期望 404" >&2
+  echo "$PUB_RESP" >&2
+  exit 1
+fi
+echo "   PASS 公开详情路由免鉴权：HTTP 200 + code=404"
+
+echo "==> 受保护路由缺少 Authorization（期望 HTTP 401）..."
+AUTH_HTTP="$(curl -s -o "$BODY_FILE" -w '%{http_code}' "$BASE_URL/api/assets")"
+AUTH_RESP="$(cat "$BODY_FILE")"
+if [[ "$AUTH_HTTP" != "401" ]]; then
+  echo "❌ /api/assets 无 token HTTP=${AUTH_HTTP}，期望 401（可能被误挂到公开路由组）" >&2
+  echo "$AUTH_RESP" >&2
+  exit 1
+fi
+if ! printf '%s' "$AUTH_RESP" | grep -q "登录"; then
+  echo "❌ /api/assets 401 响应缺少登录语义提示：" >&2
+  echo "$AUTH_RESP" >&2
+  exit 1
+fi
+echo "   PASS 受保护路由拦截：HTTP 401（$(printf '%s' "$AUTH_RESP" | sed -n 's/.*"message":"\([^"]*\)".*/\1/p')）"
+
+echo "✅ 冒烟通过：后端可启动、可登录、可鉴权、可响应、mp-login 可达、公开/受保护路由边界正确"

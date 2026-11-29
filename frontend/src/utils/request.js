@@ -3,12 +3,15 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import router from '@/router'
 
 // 创建 axios 实例
+//
+// 不要在这里设默认 'Content-Type': 'application/json'。axios 一旦看到 JSON 头，
+// 会把 FormData 交给 formDataToJSON 序列化（File 序列化成 `{}`），请求体变成
+// `{"file":{}}`，后端 c.FormFile 取不到文件直接 400「请上传文件」。
+// 不设该头时 axios 按 data 类型自动判断：普通对象仍走 JSON，FormData 交给浏览器
+// 设置带 boundary 的 multipart/form-data。
 const request = axios.create({
   baseURL: '/api',
   timeout: 30000,
-  headers: {
-    'Content-Type': 'application/json',
-  },
 })
 
 // 请求拦截器 - 自动附加 JWT 令牌

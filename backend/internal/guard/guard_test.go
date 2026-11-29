@@ -58,7 +58,7 @@ func fileImports(f *ast.File) []string {
 }
 
 // readModuleName 从 backend/go.mod 首行 `module <name>` 读取模块名。
-// 使「模块名」成为 go.mod 这一处的单一真相，guard 不再硬编码 base-backend。
+// 使「模块名」成为 go.mod 这一处的单一真相，guard 不再硬编码 gov-asset-pool。
 func readModuleName(t *testing.T) string {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Join(backendRoot(), "go.mod"))

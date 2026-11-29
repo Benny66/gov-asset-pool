@@ -1,5 +1,5 @@
 {
-  "name": "base-backend-frontend",
+  "name": "gov-asset-pool-frontend",
   "version": "1.0.0",
   "description": "企业管理系统前端基座",
   "type": "module",
@@ -15,10 +15,12 @@
     "dayjs": "^1.11.10",
     "element-plus": "^2.6.3",
     "pinia": "^2.1.7",
+    "qrcode": "^1.5.3",
     "vue": "^3.4.21",
     "vue-router": "^4.3.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "@vitejs/plugin-vue": "^5.0.4",
     "unplugin-auto-import": "^0.17.5",
     "unplugin-vue-components": "^0.26.0",

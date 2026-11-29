@@ -1,7 +1,7 @@
 package middleware
 
 import (
-	"base-backend/utils"
+	"gov-asset-pool/utils"
 	"strings"
 
 	"github.com/gin-gonic/gin"

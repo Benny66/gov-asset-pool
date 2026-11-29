@@ -4,9 +4,9 @@
 package controllers
 
 import (
-	"base-backend/models"
-	"base-backend/services"
-	"base-backend/utils"
+	"gov-asset-pool/models"
+	"gov-asset-pool/services"
+	"gov-asset-pool/utils"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
