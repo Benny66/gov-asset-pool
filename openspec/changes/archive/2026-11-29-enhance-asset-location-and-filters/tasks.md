@@ -82,4 +82,4 @@
 
 ## 14. 全量验证
 
-- [ ] 14.1 依次执行 `make build`、`make lint`、`make test`（含 guard）、`make smoke`、`make e2e`，全部退出码 0；并手工回归：资产列表按地点/部门/单位筛选、编辑页联动与日期默认、地点部门维护页 CRUD 与删除保护、导入导出列头与行数、公开扫码详情页、报表台账与盘点表地点列。日志写入 `/tmp/workbuddy-enhance-asset-location-and-filters-verify.log`。**验证**：命令退出码全为 0，`make e2e` 仍为 6 条用例全绿（未新增用例）。
+- [x] 14.1 依次执行 `make build`、`make lint`、`make test`（含 guard）、`make smoke`、`make e2e`，全部退出码 0；并手工回归：资产列表按地点/部门/单位筛选、编辑页联动与日期默认、地点部门维护页 CRUD 与删除保护、导入导出列头与行数、公开扫码详情页、报表台账与盘点表地点列。日志写入 `/tmp/workbuddy-enhance-asset-location-and-filters-verify.log`。**验证**：命令退出码全为 0，`make e2e` 仍为 6 条用例全绿（未新增用例）。

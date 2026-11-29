@@ -462,6 +462,35 @@ func AuditTransfer(userID uint, transferID uint, action, reason, remark string) 
 	return &updated, nil
 }
 
+// resolveTransferPlaceRef 按名称在指定单位内查地点/部门主数据，返回 (记录ID, 记录名)。
+// 文本为空、单位为空、无同名记录或查询报错时一律返回 (nil, "")——调用方据此保留原文、ID 置空。
+// 查询限定在 orgID 内是防跨单位误挂的关键：跨单位同名是同名唯一键 (org_id, name) 之下允许的常态。
+// 刻意不校验 status：停用记录仍可被沿用（与 resolveAssetPlaceRefs 的既有口径一致）。
+func resolveTransferPlaceRef(tx *gorm.DB, kind string, orgID uint, name string) (*uint, string) {
+	name = strings.TrimSpace(name)
+	if name == "" || orgID == 0 {
+		return nil, ""
+	}
+	spec, err := placeSpecOf(kind)
+	if err != nil {
+		return nil, ""
+	}
+	var row struct {
+		ID   uint
+		Name string
+	}
+	// org_id 与 name 同时下推到 WHERE：同单位同名多条属异常数据，取 id 最小一条保证结果可复现
+	if e := tx.Table(spec.Table).
+		Select("id, name").
+		Where("org_id = ? AND name = ?", orgID, name).
+		Order("id ASC").
+		Take(&row).Error; e != nil {
+		return nil, ""
+	}
+	id := row.ID
+	return &id, row.Name
+}
+
 // SignTransfer 调入方签收：条件更新防并发双击，事务内完成出库 + 新建调入资产 + 关闭上架单，
 // 并补记签收照片与公开 token、向调出确认人与审核员推送「已签收」消息（design D12/D15）。
 func SignTransfer(userID uint, isAdmin bool, transferID uint, remark, signPhotoURL string) error {
@@ -536,6 +565,18 @@ func SignTransfer(userID uint, isAdmin bool, transferID uint, remark, signPhotoU
 		if err != nil {
 			return err
 		}
+		// 地点/部门按名称在调入方单位内解析：命中挂调入方记录 ID 并取记录名，未命中保留原文、ID 置空。
+		// 解析失败静默降级，签收不得被主数据缺失阻断（design D1/D4/D5）。
+		locID, locName := resolveTransferPlaceRef(tx, PlaceKindLocation, transfer.ToOrgID, original.Location)
+		deptID, deptName := resolveTransferPlaceRef(tx, PlaceKindDepartment, transfer.ToOrgID, original.UseDept)
+		locationSnapshot, deptSnapshot := original.Location, original.UseDept
+		if locID != nil {
+			locationSnapshot = locName
+		}
+		if deptID != nil {
+			deptSnapshot = deptName
+		}
+
 		newAsset := &models.Asset{
 			AssetNo:       fmt.Sprintf("%s-T%d", original.AssetNo, transferID),
 			Name:          original.Name,
@@ -543,8 +584,10 @@ func SignTransfer(userID uint, isAdmin bool, transferID uint, remark, signPhotoU
 			Spec:          original.Spec,
 			PurchaseDate:  original.PurchaseDate,
 			OriginalValue: original.OriginalValue,
-			Location:      original.Location,
-			UseDept:       original.UseDept,
+			Location:      locationSnapshot,
+			UseDept:       deptSnapshot,
+			LocationID:    locID,
+			DeptID:        deptID,
 			SN:            original.SN,
 			PhotoURL:      original.PhotoURL,
 			Status:        AssetStatusInUse,
